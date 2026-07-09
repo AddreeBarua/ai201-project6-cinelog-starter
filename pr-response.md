@@ -1,7 +1,10 @@
- # PR Response Doc — CineLog Watchlist Feature
+# PR Response Doc — CineLog Watchlist Feature
 
 ## AI Usage
-<!-- Fill in at the end — how you used AI tools during this project -->
+I used Claude (Anthropic's AI assistant) as a support tool during this project. I first reviewed the code and worked through the assignment myself, then used AI to clarify parts of the existing codebase that I found confusing, such as how the models and service files worked together. AI also helped explain some review comments in simpler terms so I could better understand what needed to be fixed.
+
+For implementation, I used AI to confirm my approach and answer straightforward coding questions, such as checking for duplicate entries by following an existing pattern already used elsewhere in the project. I also used it for basic Git guidance when resolving a rebase conflict. After making each change, I reviewed the code myself and ran the full test suite to verify that everything worked correctly. All design decisions, code modifications, and final submissions are my own.
+
 
 ## Comment 1 — Rename
 **What I did:** Renamed save_to_watchlist() to add_to_watchlist() in services/watchlist_service.py to match the project's add_to_X naming convention (consistent with add_to_collection). Updated the import and the call site in routes/watchlist/watchlist.py.
@@ -30,6 +33,23 @@
 **How I resolved it:** Merged the two .gitignore versions and continued the rebase. Then restored the WatchlistEntry model in models.py with film_id changed from db.Integer to db.String(36) to match the UUID Film.id, added the film relationship, and updated the watchlist service docstring from film_id (int) to film_id (str) UUID. Committed as "fix: update film IDs to UUID format after main refactor".
 **How I verified no conflict remains:** The rebase completed successfully with a linear history (git log --oneline shows no merge commits). The full test suite passes (pytest tests/ -v, 5/5) — including the watchlist test, which imports WatchlistEntry and calls add_to_watchlist with a UUID-format film_id.
 
+## Commit History
+![Commit history](commit-history.png)
+
 ## PR Description
-<!-- Written at the end — feature overview, design decisions, manual testing steps -->
- 
+**What the watchlist feature does:** Adds a watchlist so users can save films they want to watch later. It introduces a WatchlistEntry model, service functions add_to_watchlist() and get_watchlist(), and two REST endpoints: GET /watchlist/<user_id> (returns the user's watchlist) and POST /watchlist/<user_id>/add (adds a film by film_id). Duplicate additions are rejected with a clear error, and nonexistent film IDs raise FilmNotFoundError.
+
+**Design decisions:**
+- Default visibility: watchlists default to public=True. CineLog is a community film-tracking app, and public watchlists drive discovery and recommendations; the per-entry public field lets any user opt out.
+- Sort order: watchlists return films sorted by date added, newest first, matching the maintainer's preference and staying consistent with the existing get_collection() behavior.
+
+**How to test manually:**
+1. Clone the repo, check out feature/watchlist, create a virtual environment, and run pip install -r requirements.txt
+2. Run the test suite: pytest tests/ -v — all 5 tests should pass
+3. Start the app: python app.py (or flask run --port 5001 if port 5000 is taken by macOS AirPlay)
+4. Create or seed a user and a film, then add the film to the watchlist:
+   curl -X POST http://127.0.0.1:5001/watchlist/<user_id>/add -H "Content-Type: application/json" -d '{"film_id": "<film_uuid>"}'
+   Expect a 201 response with the new entry.
+5. Fetch the watchlist and confirm the film appears, newest first:
+   curl http://127.0.0.1:5001/watchlist/<user_id>
+6. Repeat step 4 with the same film — the request should be rejected as a duplicate rather than creating a second entry.
