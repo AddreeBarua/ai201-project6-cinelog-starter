@@ -1,4 +1,4 @@
-# PR Response Doc — CineLog Watchlist Feature
+ # PR Response Doc — CineLog Watchlist Feature
 
 ## AI Usage
 <!-- Fill in at the end — how you used AI tools during this project -->
@@ -26,9 +26,10 @@
 **Engagement with reviewer's point:** The maintainer said "most users want to see what they added recently" — I agree, and there are two supporting pieces of evidence. First, my own usage pattern above matches that claim. Second, the codebase already agrees: get_collection() returns entries sorted by date_added descending, and test_get_collection_returns_newest_first explicitly enforces that behavior. Switching the watchlist to date-added therefore also makes the two list features consistent with each other, which alphabetical order would break.
 
 ## Comment 6 — Rebase
-**What conflicted:**
-**How I resolved it:**
-**How I verified no conflict remains:**
+**What conflicted:** I rebased feature/watchlist onto upstream/main after main's refactor migrated film IDs from integers to UUIDs. Git raised a direct conflict in .gitignore (both branches added one), which I resolved by merging both sets of rules. The more important conflict was semantic: main's refactored models.py replaced the file wholesale, which dropped the WatchlistEntry model, and my watchlist code still assumed integer film IDs.
+**How I resolved it:** Merged the two .gitignore versions and continued the rebase. Then restored the WatchlistEntry model in models.py with film_id changed from db.Integer to db.String(36) to match the UUID Film.id, added the film relationship, and updated the watchlist service docstring from film_id (int) to film_id (str) UUID. Committed as "fix: update film IDs to UUID format after main refactor".
+**How I verified no conflict remains:** The rebase completed successfully with a linear history (git log --oneline shows no merge commits). The full test suite passes (pytest tests/ -v, 5/5) — including the watchlist test, which imports WatchlistEntry and calls add_to_watchlist with a UUID-format film_id.
 
 ## PR Description
 <!-- Written at the end — feature overview, design decisions, manual testing steps -->
+ 
